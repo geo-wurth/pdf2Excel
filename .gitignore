@@ -1,0 +1,47 @@
+# Local input/output directories and CLI-generated outputs
+/input/*
+!/input/.gitkeep
+/output/*
+!/output/.gitkeep
+*_questoes.xlsx
+*_relatorio.md
+*_relatorio.json
+
+# Python bytecode and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Test, coverage, and static analysis caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Environment files and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# IDE and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversor de PDF de Questões para Excel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-100">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold text-slate-900 tracking-tight">PDF to Excel Converter</h1>
+          <p class="text-xs text-slate-500">Extração estruturada de questões de múltipla escolha</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
+          Sistema Pronto
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Upload Box -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+      <div class="max-w-2xl mx-auto text-center space-y-4">
+        <div id="drop-zone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50/50 hover:bg-indigo-50/20 rounded-2xl p-8 transition-all cursor-pointer flex flex-col items-center justify-center group">
+          <input type="file" id="file-input" accept=".pdf" class="hidden" />
+          <div class="w-16 h-16 bg-indigo-50 group-hover:bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mb-3 transition-colors">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <p class="text-base font-semibold text-slate-800 mb-1">Arraste o arquivo PDF aqui ou clique para selecionar</p>
+          <p class="text-xs text-slate-500">Suporta PDFs textuais e escaneados com até centenas de páginas</p>
+        </div>
+
+        <div id="file-info" class="hidden items-center justify-between bg-slate-100 p-4 rounded-xl border border-slate-200 text-left">
+          <div class="flex items-center space-x-3 truncate">
+            <svg class="w-8 h-8 text-rose-500 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zM6 20V4h7v5h5v11H6z"/>
+            </svg>
+            <div class="truncate">
+              <p id="filename-display" class="text-sm font-semibold text-slate-900 truncate">arquivo.pdf</p>
+              <p id="filesize-display" class="text-xs text-slate-500">0 KB</p>
+            </div>
+          </div>
+          <button id="process-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-sm transition-all flex items-center space-x-2">
+            <span>Processar PDF</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Progress Box -->
+        <div id="progress-container" class="hidden text-left space-y-2 pt-2">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <span id="progress-status">Extraindo e analisando documento...</span>
+            <span id="progress-percent">0%</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+            <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300 w-0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results-section" class="hidden space-y-8">
+      
+      <!-- Stats Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Páginas</p>
+          <p id="stat-pages" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Encontradas</p>
+          <p id="stat-detected" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Exportadas</p>
+          <p id="stat-exported" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Inconsistências</p>
+          <p id="stat-problematic" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Quebra de Página</p>
+          <p id="stat-spanning" class="text-2xl font-bold text-purple-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons Bar -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center space-x-2">
+          <span class="text-sm font-semibold text-slate-700">Downloads disponíveis:</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a id="btn-download-excel" href="#" class="inline-flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm px-5 py-2.5 rounded-xl shadow-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <span>Baixar Excel (.xlsx)</span>
+          </a>
+          <a id="btn-download-report-md" href="#" class="inline-flex items-center space-x-2 bg-slate-800 hover:bg-slate-900 text-white font-medium text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <span>Relatório (.md)</span>
+          </a>
+          <a id="btn-download-report-json" href="#" class="inline-flex items-center space-x-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium text-sm px-4 py-2.5 rounded-xl border border-slate-300 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+            </svg>
+            <span>Relatório (.json)</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Questions Preview Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+          <h2 class="text-base font-bold text-slate-900">Prévia das Questões Processadas</h2>
+          <span id="preview-count" class="text-xs text-slate-500 font-medium">Mostrando questões</span>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar max-h-[600px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100/75 sticky top-0 border-b border-slate-200 text-slate-700 font-semibold uppercase tracking-wider">
+              <tr>
+                <th class="p-3 w-16 text-center">Nº</th>
+                <th class="p-3 w-72">Question Text</th>
+                <th class="p-3 w-32 text-center">Type</th>
+                <th class="p-3 w-40">Option 1</th>
+                <th class="p-3 w-40">Option 2</th>
+                <th class="p-3 w-40">Option 3</th>
+                <th class="p-3 w-40">Option 4</th>
+                <th class="p-3 w-40">Option 5</th>
+                <th class="p-3 w-28 text-center">Correct Answer</th>
+                <th class="p-3 w-20 text-center">Time</th>
+                <th class="p-3 w-24 text-center">Confiança</th>
+              </tr>
+            </thead>
+            <tbody id="questions-tbody" class="divide-y divide-slate-200">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    let selectedFile = null;
+
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const fileInfo = document.getElementById('file-info');
+    const filenameDisplay = document.getElementById('filename-display');
+    const filesizeDisplay = document.getElementById('filesize-display');
+    const processBtn = document.getElementById('process-btn');
+    const progressContainer = document.getElementById('progress-container');
+    const progressBar = document.getElementById('progress-bar');
+    const progressStatus = document.getElementById('progress-status');
+    const progressPercent = document.getElementById('progress-percent');
+    const resultsSection = document.getElementById('results-section');
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-indigo-500', 'bg-indigo-50/40'); });
+    dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/40'); });
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+      if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+
+    function handleFile(file) {
+      if (!file.name.toLowerCase().endsWith('.pdf')) {
+        alert('Por favor, selecione um arquivo no formato PDF.');
+        return;
+      }
+      selectedFile = file;
+      filenameDisplay.textContent = file.name;
+      filesizeDisplay.textContent = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+      fileInfo.classList.remove('hidden');
+      fileInfo.classList.add('flex');
+    }
+
+    processBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      processBtn.disabled = true;
+      processBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      progressContainer.classList.remove('hidden');
+      resultsSection.classList.add('hidden');
+
+      progressBar.style.width = '20%';
+      progressPercent.textContent = '20%';
+      progressStatus.textContent = 'Enviando documento ao servidor...';
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        progressBar.style.width = '60%';
+        progressPercent.textContent = '60%';
+        progressStatus.textContent = 'Processando páginas e reconstruindo questões...';
+
+        const response = await fetch('/api/process', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!response.ok) {
+          const err = await response.json();
+          throw new Error(err.detail || 'Erro ao processar PDF.');
+        }
+
+        progressBar.style.width = '100%';
+        progressPercent.textContent = '100%';
+        progressStatus.textContent = 'Processamento concluído!';
+
+        const data = await response.json();
+        renderResults(data);
+
+      } catch (err) {
+        alert('Erro: ' + err.message);
+        progressStatus.textContent = 'Falha no processamento.';
+      } finally {
+        processBtn.disabled = false;
+        processBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    });
+
+    function renderResults(data) {
+      document.getElementById('stat-pages').textContent = data.report.total_pages;
+      document.getElementById('stat-detected').textContent = data.report.total_questions_detected;
+      document.getElementById('stat-exported').textContent = data.report.total_questions_exported;
+      document.getElementById('stat-problematic').textContent = data.report.total_questions_problematic;
+      document.getElementById('stat-spanning').textContent = data.report.questions_spanning_pages.length;
+
+      document.getElementById('btn-download-excel').href = `/api/download/excel?session_id=${data.session_id}`;
+      document.getElementById('btn-download-report-md').href = `/api/download/report-md?session_id=${data.session_id}`;
+      document.getElementById('btn-download-report-json').href = `/api/download/report-json?session_id=${data.session_id}`;
+
+      const tbody = document.getElementById('questions-tbody');
+      tbody.innerHTML = '';
+
+      data.questions.forEach(q => {
+        const tr = document.createElement('tr');
+        tr.className = q.is_valid ? 'hover:bg-slate-50' : 'bg-amber-50/50 hover:bg-amber-50';
+
+        const optCols = ['', '', '', '', ''];
+        q.options.forEach(opt => {
+          if (opt.index >= 1 && opt.index <= 5) optCols[opt.index - 1] = opt.text;
+        });
+
+        const correctStr = q.correct_answers ? q.correct_answers.join(', ') : '';
+        const confPct = Math.round(q.confidence * 100) + '%';
+        const confBadge = q.confidence >= 0.8 
+          ? `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">${confPct}</span>`
+          : `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">${confPct}</span>`;
+
+        tr.innerHTML = `
+          <td class="p-3 text-center font-bold text-slate-700">${q.number !== null ? q.number : '-'}</td>
+          <td class="p-3 text-slate-900 font-medium">${escapeHtml(q.question_text)}</td>
+          <td class="p-3 text-center"><span class="px-2 py-0.5 rounded text-xs bg-slate-100 text-slate-700 font-medium">${q.question_type}</span></td>
+          <td class="p-3 text-slate-600">${escapeHtml(optCols[0])}</td>
+          <td class="p-3 text-slate-600">${escapeHtml(optCols[1])}</td>
+          <td class="p-3 text-slate-600">${escapeHtml(optCols[2])}</td>
+          <td class="p-3 text-slate-600">${escapeHtml(optCols[3])}</td>
+          <td class="p-3 text-slate-600">${escapeHtml(optCols[4])}</td>
+          <td class="p-3 text-center font-bold text-indigo-700 bg-indigo-50/30">${correctStr}</td>
+          <td class="p-3 text-center text-slate-500">${q.time_in_seconds}</td>
+          <td class="p-3 text-center">${confBadge}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('preview-count').textContent = `Total de ${data.questions.length} questões`;
+      resultsSection.classList.remove('hidden');
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      const div = document.createElement('div');
+      div.innerText = text;
+      return div.innerHTML;
+    }
+  </script>
+</body>
+</html>
